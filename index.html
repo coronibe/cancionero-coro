@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cancionero Coro de Niños</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --chord: #b91c1c;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #1e3a8a;
+      --chord: #fca5a5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Barra superior */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn, .pill-group button {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover, .pill-group button:hover {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    .pill-group button {
+      border: none;
+      border-radius: 0;
+      padding: 6px 9px;
+    }
+
+    .pill-val {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0 8px;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    /* Layout 2 columnas */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+      align-items: start;
+    }
+
+    .viewer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      min-height: 70vh;
+    }
+
+    .song-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+    }
+
+    .song-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .song-author {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .song-links {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .song-links a {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .chordpro-body {
+      line-height: 1.5;
+      font-size: 16px;
+    }
+
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 12px;
+      min-height: 1.4em;
+    }
+
+    .line.empty {
+      height: 14px;
+      margin-bottom: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      margin-right: 1px;
+    }
+
+    .chord {
+      font-size: 0.88em;
+      font-weight: 700;
+      color: var(--chord);
+      line-height: 1.2;
+      min-height: 1.2em;
+      padding-right: 6px;
+      white-space: pre;
+    }
+
+    .lyric {
+      white-space: pre-wrap;
+      line-height: 1.35;
+    }
+
+    body.lyrics-only .chord {
+      display: none;
+    }
+
+    body.lyrics-only .line {
+      margin-bottom: 6px;
+    }
+
+    .chorus-block {
+      border-left: 3px solid var(--accent);
+      padding-left: 14px;
+      margin: 12px 0;
+    }
+
+    /* Panel derecho */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: sticky;
+      top: 72px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.92rem;
+      margin-bottom: 12px;
+    }
+
+    .song-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 62vh;
+      overflow-y: auto;
+    }
+
+    .song-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+
+    .song-item:hover {
+      background: var(--surface-alt);
+    }
+
+    .song-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .song-item-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .song-item-author {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* Modal Nueva canción / Exportar JSON */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 620px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .modal input, .modal textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .modal textarea {
+      min-height: 190px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Responsive móvil */
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+      .sidebar {
+        position: static;
+        order: -1;
+      }
+      .song-list {
+        max-height: 220px;
+      }
+      .viewer {
+        padding: 18px 16px;
+      }
+    }
+
+    /* Impresión limpia A4 */
+    @media print {
+      body, body.dark {
+        background: #fff !important;
+        color: #000 !important;
+      }
+      .topbar, .sidebar, .modal-backdrop, .song-links {
+        display: none !important;
+      }
+      .layout {
+        display: block;
+        max-width: none;
+        padding: 0;
+        margin: 0;
+      }
+      .viewer {
+        border: none;
+        padding: 0;
+        background: #fff !important;
+      }
+      .chord {
+        color: #000 !important;
+        font-weight: 700 !important;
+      }
+      .song-title {
+        font-size: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Cancionero Coro de Niños</div>
+    <div class="controls">
+      <button class="btn btn-primary" id="btnNew">+ Nueva</button>
+      <button class="btn" id="btnExport" title="Descargar canciones.json para subir a GitHub">Exportar JSON</button>
+
+      <div class="pill-group" title="Transponer semitonos">
+        <button id="btnTransDown">−</button>
+        <span class="pill-val" id="transVal">0</span>
+        <button id="btnTransUp">+</button>
+      </div>
+
+      <div class="pill-group" title="Tamaño de letra">
+        <button id="btnFontDown">A−</button>
+        <button id="btnFontUp">A+</button>
+      </div>
+
+      <button class="btn" id="btnLyricsToggle">Solo letra</button>
+      <button class="btn" id="btnPrint">Imprimir</button>
+      <button class="btn" id="btnDark">Oscuro</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="viewer" id="viewer">
+      <div class="song-header">
+        <h1 class="song-title" id="songTitle">Cargando...</h1>
+        <div class="song-author" id="songAuthor"></div>
+        <div class="song-links" id="songLinks"></div>
+      </div>
+      <div class="chordpro-body" id="chordproBody"></div>
+    </section>
+
+    <aside class="sidebar">
+      <input type="search" id="searchInput" class="search-box" placeholder="Buscar canción o autor..." />
+      <ul class="song-list" id="songList"></ul>
+      <div class="status-note" id="statusNote"></div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Agregar canción (ChordPro)</h2>
+      <label for="newTitle">Título</label>
+      <input type="text" id="newTitle" placeholder="Ej: Zamba de mi esperanza" />
+      <label for="newAuthor">Autor / Arreglo</label>
+      <input type="text" id="newAuthor" placeholder="Ej: Luis Profili" />
+      <label for="newPdf">Link a Partitura PDF (opcional)</label>
+      <input type="url" id="newPdf" placeholder="https://..." />
+      <label for="newVideo">Link a Video/Audio (opcional)</label>
+      <input type="url" id="newVideo" placeholder="https://..." />
+      <label for="newBody">Letra con acordes entre corchetes</label>
+      <textarea id="newBody" placeholder="[C]Un día de [G]sol..."></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="btnCancelModal">Cancelar</button>
+        <button class="btn btn-primary" id="btnSaveSong">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_SONGS = [
+      {
+        id: "zamba-de-prueba",
+        titulo: "Zamba del Ejemplo",
+        autor: "Folclore / Arreglo Coral",
+        pdf: "",
+        video: "",
+        chordpro: `{soc}
+[Dsus2]Canta el [Em7]coro en la [Dsus2/F#]tarde de [G6]sol
+[A]unidos en [D]una misma [A/Db]voz
+[Em7/B]que suena [A]clara en la [G]ciud[A]ad
+{eoc}
+
+[D]Paso a paso [Em7]vamos a ensay[G]ar
+[A]cada estrofa [D]con tranqui[A]lidad
+[Bm]siempre atentos [Em7]al direc[A]tor
+[G]cantando [A]juntos con el cora[D]zón.`
+      }
+    ];
+
+    const NOTES_SHARP = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+    const FLAT_TO_SHARP = { "Db":"C#","Eb":"D#","Gb":"F#","Ab":"G#","Bb":"A#" };
+
+    let songs = [];
+    let currentSong = null;
+    let transpose = 0;
+    let fontSize = 16;
+
+    const elTitle = document.getElementById("songTitle");
+    const elAuthor = document.getElementById("songAuthor");
+    const elLinks = document.getElementById("songLinks");
+    const elBody = document.getElementById("chordproBody");
+    const elList = document.getElementById("songList");
+    const elSearch = document.getElementById("searchInput");
+    const elStatus = document.getElementById("statusNote");
+    const elTransVal = document.getElementById("transVal");
+
+    function transposeNote(note, steps) {
+      const normalized = FLAT_TO_SHARP[note] || note;
+      const idx = NOTES_SHARP.indexOf(normalized);
+      if (idx === -1) return note;
+      return NOTES_SHARP[(idx + steps + 120) % 12];
+    }
+
+    function transposeChord(chord, steps) {
+      if (!steps) return chord;
+      return chord.split("/").map(part => {
+        const m = part.match(/^([A-G][#b]?)(.*)$/);
+        if (!m) return part;
+        return transposeNote(m[1], steps) + m[2];
+      }).join("/");
+    }
+
+    function renderChordPro(text, steps) {
+      elBody.innerHTML = "";
+      const lines = (text || "").replace(/\r/g, "").split("\n");
+      let container = elBody;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trimEnd();
+        if (/^\{soc\}|^\{start_of_chorus\}/i.test(line.trim())) {
+          const block = document.createElement("div");
+          block.className = "chorus-block";
+          elBody.appendChild(block);
+          container = block;
+          continue;
+        }
+        if (/^\{eoc\}|^\{end_of_chorus\}/i.test(line.trim())) {
+          container = elBody;
+          continue;
+        }
+
+        const lineEl = document.createElement("div");
+        if (!line.trim()) {
+          lineEl.className = "line empty";
+          container.appendChild(lineEl);
+          continue;
+        }
+
+        lineEl.className = "line";
+        const tokens = line.split(/(\[[^\]]+\])/g);
+        let pendingChord = "";
+
+        for (const tok of tokens) {
+          if (!tok) continue;
+          if (tok.startsWith("[") && tok.endsWith("]")) {
+            if (pendingChord) {
+              const seg = document.createElement("span");
+              seg.className = "seg";
+              seg.innerHTML = `<span class="chord">${transposeChord(pendingChord, steps)}</span><span class="lyric"> </span>`;
+              lineEl.appendChild(seg);
+            }
+            pendingChord = tok.slice(1, -1);
+          } else {
+            const seg = document.createElement("span");
+            seg.className = "seg";
+            const c = pendingChord ? transposeChord(pendingChord, steps) : "";
+            const chordSpan = document.createElement("span");
+            chordSpan.className = "chord";
+            chordSpan.textContent = c || " ";
+            const lyricSpan = document.createElement("span");
+            lyricSpan.className = "lyric";
+            lyricSpan.textContent = tok;
+            seg.appendChild(chordSpan);
+            seg.appendChild(lyricSpan);
+            lineEl.appendChild(seg);
+            pendingChord = "";
+          }
+        }
+
+        if (pendingChord) {
+          const seg = document.createElement("span");
+          seg.className = "seg";
+          const chordSpan = document.createElement("span");
+          chordSpan.className = "chord";
+          chordSpan.textContent = transposeChord(pendingChord, steps);
+          const lyricSpan = document.createElement("span");
+          lyricSpan.className = "lyric";
+          lyricSpan.textContent = " ";
+          seg.appendChild(chordSpan);
+          seg.appendChild(lyricSpan);
+          lineEl.appendChild(seg);
+        }
+
+        container.appendChild(lineEl);
+      }
+    }
+
+    function renderSong(song) {
+      currentSong = song;
+      elTitle.textContent = song.titulo;
+      elAuthor.textContent = song.autor || "";
+      elLinks.innerHTML = "";
+      if (song.pdf) {
+        const a = document.createElement("a");
+        a.href = song.pdf;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "Partitura PDF";
+        elLinks.appendChild(a);
+      }
+      if (song.video) {
+        const a = document.createElement("a");
+        a.href = song.video;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = "Video / Audio";
+        elLinks.appendChild(a);
+      }
+      elBody.style.fontSize = fontSize + "px";
+      renderChordPro(song.chordpro, transpose);
+      renderList();
+    }
+
+    function renderList() {
+      const q = elSearch.value.trim().toLowerCase();
+      elList.innerHTML = "";
+      const filtered = songs
+        .slice()
+        .sort((a, b) => a.titulo.localeCompare(b.titulo, "es"))
+        .filter(s => !q || s.titulo.toLowerCase().includes(q) || (s.autor || "").toLowerCase().includes(q));
+
+      for (const s of filtered) {
+        const li = document.createElement("li");
+        li.className = "song-item" + (currentSong && currentSong.id === s.id ? " active" : "");
+        li.innerHTML = `<div class="song-item-title">${s.titulo}</div>` +
+                       (s.autor ? `<div class="song-item-author">${s.autor}</div>` : "");
+        li.addEventListener("click", () => {
+          transpose = 0;
+          elTransVal.textContent = "0";
+          renderSong(s);
+        });
+        elList.appendChild(li);
+      }
+    }
+
+    async function loadSongs() {
+      const cacheBuster = Date.now();
+      try {
+        const res = await fetch(`canciones.json?v=${cacheBuster}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length) {
+          songs = data;
+          elStatus.textContent = `Repertorio cargado (${songs.length} canciones)`;
+        } else {
+          throw new Error("JSON vacío");
+        }
+      } catch (err) {
+        songs = FALLBACK_SONGS;
+        elStatus.textContent = "Modo local (canciones de ejemplo)";
+      }
+
+      const savedLocal = JSON.parse(localStorage.getItem("coro_canciones_extra") || "[]");
+      if (savedLocal.length) {
+        const existingIds = new Set(songs.map(s => s.id));
+        for (const s of savedLocal) {
+          if (!existingIds.has(s.id)) songs.push(s);
+        }
+      }
+
+      if (songs.length) renderSong(songs[0]);
+    }
+
+    // Eventos
+    elSearch.addEventListener("input", renderList);
+
+    document.getElementById("btnTransUp").addEventListener("click", () => {
+      transpose = (transpose + 1) % 12;
+      elTransVal.textContent = transpose > 0 ? `+${transpose}` : `${transpose}`;
+      if (currentSong) renderChordPro(currentSong.chordpro, transpose);
+    });
+
+    document.getElementById("btnTransDown").addEventListener("click", () => {
+      transpose = (transpose - 1) % 12;
+      elTransVal.textContent = transpose > 0 ? `+${transpose}` : `${transpose}`;
+      if (currentSong) renderChordPro(currentSong.chordpro, transpose);
+    });
+
+    document.getElementById("btnFontUp").addEventListener("click", () => {
+      fontSize = Math.min(28, fontSize + 2);
+      elBody.style.fontSize = fontSize + "px";
+    });
+
+    document.getElementById("btnFontDown").addEventListener("click", () => {
+      fontSize = Math.max(12, fontSize - 2);
+      elBody.style.fontSize = fontSize + "px";
+    });
+
+    document.getElementById("btnLyricsToggle").addEventListener("click", (e) => {
+      document.body.classList.toggle("lyrics-only");
+      e.target.textContent = document.body.classList.contains("lyrics-only") ? "Ver acordes" : "Solo letra";
+    });
+
+    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+    document.getElementById("btnDark").addEventListener("click", (e) => {
+      document.body.classList.toggle("dark");
+      e.target.textContent = document.body.classList.contains("dark") ? "Claro" : "Oscuro";
+    });
+
+    // Exportar JSON para subir a GitHub
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(songs, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "canciones.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Modal nueva canción
+    const modal = document.getElementById("modalBackdrop");
+    document.getElementById("btnNew").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("btnCancelModal").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("btnSaveSong").addEventListener("click", () => {
+      const titulo = document.getElementById("newTitle").value.trim();
+      const chordpro = document.getElementById("newBody").value.trim();
+      if (!titulo || !chordpro) return;
+      const newSong = {
+        id: titulo.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now(),
+        titulo,
+        autor: document.getElementById("newAuthor").value.trim(),
+        pdf: document.getElementById("newPdf").value.trim(),
+        video: document.getElementById("newVideo").value.trim(),
+        fecha: new Date().toISOString().slice(0, 10),
+        chordpro
+      };
+      songs.push(newSong);
+      const savedLocal = JSON.parse(localStorage.getItem("coro_canciones_extra") || "[]");
+      savedLocal.push(newSong);
+      localStorage.setItem("coro_canciones_extra", JSON.stringify(savedLocal));
+      modal.classList.remove("open");
+      document.getElementById("newTitle").value = "";
+      document.getElementById("newAuthor").value = "";
+      document.getElementById("newPdf").value = "";
+      document.getElementById("newVideo").value = "";
+      document.getElementById("newBody").value = "";
+      transpose = 0;
+      elTransVal.textContent = "0";
+      renderSong(newSong);
+    });
+
+    loadSongs();
+  </script>
+</body>
+</html>

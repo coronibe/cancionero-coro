@@ -1,0 +1,20 @@
+[
+  {
+    "id": "zamba-de-prueba",
+    "titulo": "Zamba del Ejemplo",
+    "autor": "Folclore / Arreglo Coral",
+    "pdf": "",
+    "video": "",
+    "fecha": "2026-12-26",
+    "chordpro": "{soc}\n[Dsus2]Canta el [Em7]coro en la [Dsus2/F#]tarde de [G6]sol\n[A]unidos en [D]una misma [A/Db]voz\n[Em7/B]que suena [A]clara en la [G]ciud[A]ad\n{eoc}\n\n[D]Paso a paso [Em7]vamos a ensay[G]ar\n[A]cada estrofa [D]con tranqui[A]lidad\n[Bm]siempre atentos [Em7]al direc[A]tor\n[G]cantando [A]juntos con el cora[D]zón."
+  },
+  {
+    "id": "cancion-de-muestra",
+    "titulo": "Vals de Prueba",
+    "autor": "Repertorio Infantil",
+    "pdf": "",
+    "video": "",
+    "fecha": "2026-12-20",
+    "chordpro": "[Em]En tres cuartos [D]vamos a [A/Db]girar\n[Em7/B]con la [A]música [G]al cami[A]nar\n[C]sin apuro [G]y con ale[D]gría\n[Em]compartiendo [B7]esta melo[Em]día."
+  }
+]
