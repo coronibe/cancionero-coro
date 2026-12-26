@@ -84,12 +84,6 @@
       border-color: var(--accent);
     }
 
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
     .pill-group {
       display: inline-flex;
       align-items: center;
@@ -103,6 +97,13 @@
       border: none;
       border-radius: 0;
       padding: 6px 9px;
+    }
+
+    .pill-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 0 2px 0 10px;
     }
 
     .pill-val {
@@ -283,63 +284,6 @@
       text-align: center;
     }
 
-    /* Modal Nueva canción / Exportar JSON */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      width: 100%;
-      max-width: 620px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    .modal label {
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-
-    .modal input, .modal textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface-alt);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 0.9rem;
-    }
-
-    .modal textarea {
-      min-height: 190px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
     /* Responsive móvil */
     @media (max-width: 860px) {
       .layout {
@@ -364,7 +308,7 @@
         background: #fff !important;
         color: #000 !important;
       }
-      .topbar, .sidebar, .modal-backdrop, .song-links {
+      .topbar, .sidebar, .song-links {
         display: none !important;
       }
       .layout {
@@ -392,10 +336,8 @@
   <header class="topbar">
     <div class="brand">Cancionero Coro de Niños</div>
     <div class="controls">
-      <button class="btn btn-primary" id="btnNew">+ Nueva</button>
-      <button class="btn" id="btnExport" title="Descargar canciones.json para subir a GitHub">Exportar JSON</button>
-
       <div class="pill-group" title="Transponer semitonos">
+        <span class="pill-label">Tono:</span>
         <button id="btnTransDown">−</button>
         <span class="pill-val" id="transVal">0</span>
         <button id="btnTransUp">+</button>
@@ -428,26 +370,6 @@
       <div class="status-note" id="statusNote"></div>
     </aside>
   </main>
-
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal">
-      <h2>Agregar canción (ChordPro)</h2>
-      <label for="newTitle">Título</label>
-      <input type="text" id="newTitle" placeholder="Ej: Zamba de mi esperanza" />
-      <label for="newAuthor">Autor / Arreglo</label>
-      <input type="text" id="newAuthor" placeholder="Ej: Luis Profili" />
-      <label for="newPdf">Link a Partitura PDF (opcional)</label>
-      <input type="url" id="newPdf" placeholder="https://..." />
-      <label for="newVideo">Link a Video/Audio (opcional)</label>
-      <input type="url" id="newVideo" placeholder="https://..." />
-      <label for="newBody">Letra con acordes entre corchetes</label>
-      <textarea id="newBody" placeholder="[C]Un día de [G]sol..."></textarea>
-      <div class="modal-actions">
-        <button class="btn" id="btnCancelModal">Cancelar</button>
-        <button class="btn btn-primary" id="btnSaveSong">Guardar</button>
-      </div>
-    </div>
-  </div>
 
   <script>
     const FALLBACK_SONGS = [
@@ -643,14 +565,6 @@
         elStatus.textContent = "Modo local (canciones de ejemplo)";
       }
 
-      const savedLocal = JSON.parse(localStorage.getItem("coro_canciones_extra") || "[]");
-      if (savedLocal.length) {
-        const existingIds = new Set(songs.map(s => s.id));
-        for (const s of savedLocal) {
-          if (!existingIds.has(s.id)) songs.push(s);
-        }
-      }
-
       if (songs.length) renderSong(songs[0]);
     }
 
@@ -689,49 +603,6 @@
     document.getElementById("btnDark").addEventListener("click", (e) => {
       document.body.classList.toggle("dark");
       e.target.textContent = document.body.classList.contains("dark") ? "Claro" : "Oscuro";
-    });
-
-    // Exportar JSON para subir a GitHub
-    document.getElementById("btnExport").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(songs, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "canciones.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    // Modal nueva canción
-    const modal = document.getElementById("modalBackdrop");
-    document.getElementById("btnNew").addEventListener("click", () => modal.classList.add("open"));
-    document.getElementById("btnCancelModal").addEventListener("click", () => modal.classList.remove("open"));
-    document.getElementById("btnSaveSong").addEventListener("click", () => {
-      const titulo = document.getElementById("newTitle").value.trim();
-      const chordpro = document.getElementById("newBody").value.trim();
-      if (!titulo || !chordpro) return;
-      const newSong = {
-        id: titulo.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now(),
-        titulo,
-        autor: document.getElementById("newAuthor").value.trim(),
-        pdf: document.getElementById("newPdf").value.trim(),
-        video: document.getElementById("newVideo").value.trim(),
-        fecha: new Date().toISOString().slice(0, 10),
-        chordpro
-      };
-      songs.push(newSong);
-      const savedLocal = JSON.parse(localStorage.getItem("coro_canciones_extra") || "[]");
-      savedLocal.push(newSong);
-      localStorage.setItem("coro_canciones_extra", JSON.stringify(savedLocal));
-      modal.classList.remove("open");
-      document.getElementById("newTitle").value = "";
-      document.getElementById("newAuthor").value = "";
-      document.getElementById("newPdf").value = "";
-      document.getElementById("newVideo").value = "";
-      document.getElementById("newBody").value = "";
-      transpose = 0;
-      elTransVal.textContent = "0";
-      renderSong(newSong);
     });
 
     loadSongs();
