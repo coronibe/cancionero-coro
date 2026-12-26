@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor Repertorio — Cancionero Coro</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --danger: #b91c1c;
+      --chord: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-danger { color: var(--danger); border-color: #fca5a5; background: #fef2f2; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr 1fr;
+      gap: 16px;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .panel h2 { font-size: 1rem; margin-bottom: 10px; }
+    .search {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+    .song-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+    .song-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .song-item:hover { background: var(--surface-alt); }
+    .song-item.active { background: var(--accent-soft); border-color: var(--accent); }
+    .song-item-title { font-weight: 700; font-size: 0.92rem; }
+    .song-item-sub { font-size: 0.78rem; color: var(--muted); }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .field textarea {
+      min-height: 260px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.45;
+    }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    .preview-header { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .preview-title { font-size: 1.45rem; font-weight: 800; }
+    .preview-author { color: var(--muted); font-size: 0.9rem; }
+    .line { display: flex; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+    .line.empty { height: 12px; }
+    .seg { display: inline-flex; flex-direction: column; margin-right: 1px; }
+    .chord { font-size: 0.86em; font-weight: 700; color: var(--chord); padding-right: 6px; white-space: pre; }
+    .lyric { white-space: pre-wrap; }
+    .chorus-block { border-left: 3px solid var(--accent); padding-left: 12px; margin: 10px 0; }
+
+    .msg { font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+
+    @media (max-width: 1060px) {
+      .layout { grid-template-columns: 1fr; }
+      .song-list { max-height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Editor Repertorio (ChordPro → JSON)</div>
+    <div class="controls">
+      <button class="btn" id="btnLoadRemote">Cargar desde GitHub</button>
+      <label class="btn" for="fileImport" style="cursor:pointer;">Importar JSON</label>
+      <input type="file" id="fileImport" accept="application/json,.json" style="display:none;" />
+      <button class="btn btn-primary" id="btnExport">Exportar canciones.json</button>
+      <button class="btn" id="btnCopyJson">Copiar JSON</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <h2>Canciones (<span id="countSongs">0</span>)</h2>
+      <input type="search" id="searchInput" class="search" placeholder="Filtrar..." />
+      <ul class="song-list" id="songList"></ul>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="btnNewSong" style="width:100%;">+ Nueva canción</button>
+      </div>
+      <div class="msg" id="statusMsg">Listo.</div>
+    </aside>
+
+    <section class="panel">
+      <h2>Editar canción</h2>
+      <div class="field">
+        <label for="inpTitle">Título</label>
+        <input type="text" id="inpTitle" placeholder="Ej: Zamba de mi esperanza" />
+      </div>
+      <div class="field">
+        <label for="inpAuthor">Autor / Arreglo</label>
+        <input type="text" id="inpAuthor" placeholder="Ej: Arreglo Coral" />
+      </div>
+      <div class="field">
+        <label for="inpPdf">Link Partitura PDF (opcional)</label>
+        <input type="url" id="inpPdf" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label for="inpVideo">Link Video / Audio (opcional)</label>
+        <input type="url" id="inpVideo" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label for="inpChordPro">Letra con acordes entre corchetes (ChordPro)</label>
+        <textarea id="inpChordPro" placeholder="[C]Un día de [G]sol..."></textarea>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary" id="btnSaveSong">Guardar cambios en lista</button>
+        <button class="btn btn-danger" id="btnDeleteSong">Eliminar canción</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Vista previa</h2>
+      <div class="preview-header">
+        <div class="preview-title" id="prevTitle">Sin título</div>
+        <div class="preview-author" id="prevAuthor"></div>
+      </div>
+      <div id="prevBody"></div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "coro_editor_songs_v1";
+    const REMOTE_JSON_URL = "canciones.json";
+
+    let songs = [];
+    let currentIndex = -1;
+
+    const elList = document.getElementById("songList");
+    const elSearch = document.getElementById("searchInput");
+    const elCount = document.getElementById("countSongs");
+    const elStatus = document.getElementById("statusMsg");
+
+    const inpTitle = document.getElementById("inpTitle");
+    const inpAuthor = document.getElementById("inpAuthor");
+    const inpPdf = document.getElementById("inpPdf");
+    const inpVideo = document.getElementById("inpVideo");
+    const inpChordPro = document.getElementById("inpChordPro");
+
+    const prevTitle = document.getElementById("prevTitle");
+    const prevAuthor = document.getElementById("prevAuthor");
+    const prevBody = document.getElementById("prevBody");
+
+    function persistLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+    }
+
+    function slugId(title) {
+      return (title || "cancion").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Date.now().toString().slice(-4);
+    }
+
+    function renderChordProPreview(text) {
+      prevBody.innerHTML = "";
+      const lines = (text || "").replace(/\r/g, "").split("\n");
+      let container = prevBody;
+
+      for (const raw of lines) {
+        const line = raw.trimEnd();
+        if (/^\{soc\}|^\{start_of_chorus\}/i.test(line.trim())) {
+          const div = document.createElement("div");
+          div.className = "chorus-block";
+          prevBody.appendChild(div);
+          container = div;
+          continue;
+        }
+        if (/^\{eoc\}|^\{end_of_chorus\}/i.test(line.trim())) {
+          container = prevBody;
+          continue;
+        }
+        const lineEl = document.createElement("div");
+        if (!line.trim()) {
+          lineEl.className = "line empty";
+          container.appendChild(lineEl);
+          continue;
+        }
+        lineEl.className = "line";
+        const tokens = line.split(/(\[[^\]]+\])/g);
+        let chord = "";
+        for (const tok of tokens) {
+          if (!tok) continue;
+          if (tok.startsWith("[") && tok.endsWith("]")) {
+            if (chord) {
+              const seg = document.createElement("span");
+              seg.className = "seg";
+              seg.innerHTML = `<span class="chord">${chord}</span><span class="lyric"> </span>`;
+              lineEl.appendChild(seg);
+            }
+            chord = tok.slice(1, -1);
+          } else {
+            const seg = document.createElement("span");
+            seg.className = "seg";
+            seg.innerHTML = `<span class="chord">${chord || " "}</span><span class="lyric">${tok}</span>`;
+            lineEl.appendChild(seg);
+            chord = "";
+          }
+        }
+        if (chord) {
+          const seg = document.createElement("span");
+          seg.className = "seg";
+          seg.innerHTML = `<span class="chord">${chord}</span><span class="lyric"> </span>`;
+          lineEl.appendChild(seg);
+        }
+        container.appendChild(lineEl);
+      }
+    }
+
+    function syncPreviewFromInputs() {
+      prevTitle.textContent = inpTitle.value.trim() || "Sin título";
+      prevAuthor.textContent = inpAuthor.value.trim();
+      renderChordProPreview(inpChordPro.value);
+    }
+
+    function renderList() {
+      const q = elSearch.value.trim().toLowerCase();
+      elCount.textContent = songs.length;
+      elList.innerHTML = "";
+      songs.forEach((s, idx) => {
+        if (q && !s.titulo.toLowerCase().includes(q) && !(s.autor || "").toLowerCase().includes(q)) return;
+        const li = document.createElement("li");
+        li.className = "song-item" + (idx === currentIndex ? " active" : "");
+        li.innerHTML = `<div class="song-item-title">${s.titulo || "Sin título"}</div>` +
+                       `<div class="song-item-sub">${s.autor || ""}</div>`;
+        li.addEventListener("click", () => selectSong(idx));
+        elList.appendChild(li);
+      });
+    }
+
+    function selectSong(idx) {
+      currentIndex = idx;
+      const s = songs[idx];
+      if (!s) return;
+      inpTitle.value = s.titulo || "";
+      inpAuthor.value = s.autor || "";
+      inpPdf.value = s.pdf || "";
+      inpVideo.value = s.video || "";
+      inpChordPro.value = s.chordpro || "";
+      syncPreviewFromInputs();
+      renderList();
+    }
+
+    async function loadRemoteJson(showAlert = false) {
+      try {
+        const res = await fetch(`${REMOTE_JSON_URL}?v=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error("Formato inválido");
+        songs = data;
+        persistLocal();
+        currentIndex = songs.length ? 0 : -1;
+        renderList();
+        if (currentIndex >= 0) selectSong(currentIndex);
+        elStatus.textContent = `Cargadas ${songs.length} canciones desde canciones.json.`;
+      } catch (e) {
+        const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        songs = Array.isArray(local) ? local : [];
+        currentIndex = songs.length ? 0 : -1;
+        renderList();
+        if (currentIndex >= 0) selectSong(currentIndex);
+        elStatus.textContent = showAlert
+          ? "No se pudo leer canciones.json remoto; usá Importar JSON o + Nueva canción."
+          : `Modo local (${songs.length} canciones).`;
+      }
+    }
+
+    document.getElementById("btnNewSong").addEventListener("click", () => {
+      const nueva = {
+        id: slugId("nueva-cancion"),
+        titulo: "Nueva canción",
+        autor: "",
+        pdf: "",
+        video: "",
+        fecha: new Date().toISOString().slice(0, 10),
+        chordpro: ""
+      };
+      songs.unshift(nueva);
+      persistLocal();
+      selectSong(0);
+      inpTitle.focus();
+      elStatus.textContent = "Nueva canción creada. Completá y tocá Guardar cambios.";
+    });
+
+    document.getElementById("btnSaveSong").addEventListener("click", () => {
+      if (currentIndex < 0) return;
+      const titulo = inpTitle.value.trim() || "Sin título";
+      songs[currentIndex] = {
+        ...songs[currentIndex],
+        titulo,
+        autor: inpAuthor.value.trim(),
+        pdf: inpPdf.value.trim(),
+        video: inpVideo.value.trim(),
+        chordpro: inpChordPro.value
+      };
+      persistLocal();
+      renderList();
+      elStatus.textContent = `Guardado: "${titulo}".`;
+    });
+
+    document.getElementById("btnDeleteSong").addEventListener("click", () => {
+      if (currentIndex < 0) return;
+      const removed = songs.splice(currentIndex, 1)[0];
+      persistLocal();
+      currentIndex = songs.length ? Math.min(currentIndex, songs.length - 1) : -1;
+      renderList();
+      if (currentIndex >= 0) selectSong(currentIndex);
+      else {
+        inpTitle.value = inpAuthor.value = inpPdf.value = inpVideo.value = inpChordPro.value = "";
+        syncPreviewFromInputs();
+      }
+      elStatus.textContent = `Eliminada: "${removed?.titulo || ""}".`;
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(songs, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "canciones.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      elStatus.textContent = "Exportado canciones.json.";
+    });
+
+    document.getElementById("btnCopyJson").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(songs, null, 2));
+        elStatus.textContent = "JSON copiado al portapapeles.";
+      } catch {
+        elStatus.textContent = "No se pudo copiar automáticamente.";
+      }
+    });
+
+    document.getElementById("fileImport").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data)) throw new Error("Debe ser una lista JSON");
+        songs = data;
+        persistLocal();
+        currentIndex = songs.length ? 0 : -1;
+        renderList();
+        if (currentIndex >= 0) selectSong(currentIndex);
+        elStatus.textContent = `Importadas ${songs.length} canciones desde ${file.name}.`;
+      } catch {
+        elStatus.textContent = "Archivo JSON inválido.";
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("btnLoadRemote").addEventListener("click", () => loadRemoteJson(true));
+    elSearch.addEventListener("input", renderList);
+    [inpTitle, inpAuthor, inpChordPro].forEach(el => el.addEventListener("input", syncPreviewFromInputs));
+
+    loadRemoteJson(false);
+  </script>
+</body>
+</html>
