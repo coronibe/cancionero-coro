@@ -176,35 +176,42 @@
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
-      margin-bottom: 12px;
-      min-height: 1.4em;
+      margin-bottom: 4px;
+      min-height: 0;
     }
 
     .line.empty {
-      height: 14px;
-      margin-bottom: 6px;
+      height: 10px;
+      margin-bottom: 0;
+    }
+
+    .line.no-chord .chord {
+      display: none;
+    }
+
+    .line.no-chord {
+      margin-bottom: 3px;
     }
 
     .seg {
       display: inline-flex;
       flex-direction: column;
       align-items: flex-start;
-      margin-right: 1px;
+      margin-right: 0;
     }
 
     .chord {
-      font-size: 0.88em;
+      font-size: 0.84em;
       font-weight: 700;
       color: var(--chord);
-      line-height: 1.2;
-      min-height: 1.2em;
-      padding-right: 6px;
+      line-height: 1.15;
+      padding-right: 8px;
       white-space: pre;
     }
 
     .lyric {
       white-space: pre-wrap;
-      line-height: 1.35;
+      line-height: 1.25;
     }
 
     body.lyrics-only .chord {
@@ -212,13 +219,13 @@
     }
 
     body.lyrics-only .line {
-      margin-bottom: 6px;
+      margin-bottom: 3px;
     }
 
     .chorus-block {
       border-left: 3px solid var(--accent);
-      padding-left: 14px;
-      margin: 12px 0;
+      padding-left: 12px;
+      margin: 8px 0;
     }
 
     /* Panel derecho */
@@ -451,7 +458,8 @@
           continue;
         }
 
-        lineEl.className = "line";
+        const hasChordInLine = /\[[^\]]+\]/.test(line);
+        lineEl.className = hasChordInLine ? "line" : "line no-chord";
         const tokens = line.split(/(\[[^\]]+\])/g);
         let pendingChord = "";
 
@@ -469,13 +477,15 @@
             const seg = document.createElement("span");
             seg.className = "seg";
             const c = pendingChord ? transposeChord(pendingChord, steps) : "";
-            const chordSpan = document.createElement("span");
-            chordSpan.className = "chord";
-            chordSpan.textContent = c || " ";
             const lyricSpan = document.createElement("span");
             lyricSpan.className = "lyric";
             lyricSpan.textContent = tok;
-            seg.appendChild(chordSpan);
+            if (hasChordInLine) {
+              const chordSpan = document.createElement("span");
+              chordSpan.className = "chord";
+              chordSpan.textContent = c || "\u00A0";
+              seg.appendChild(chordSpan);
+            }
             seg.appendChild(lyricSpan);
             lineEl.appendChild(seg);
             pendingChord = "";
