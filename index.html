@@ -463,8 +463,9 @@
     }
 
     function transposeChordBarLine(line, steps) {
-      if (!steps) return line;
-      return line.replace(
+      let clean = line.trim().replace(/^\[\s*(\|)/, "$1").replace(/\s*\]$/, "");
+      if (!steps) return clean;
+      return clean.replace(
         /(^|[\s|:]|\|\|:|:\|\||\|\|)([A-G][#b]?(?:maj|min|m|dim|aug|sus|add|M)?[0-9]*(?:\/[A-G][#b]?)?)(?=$|[\s|:]|\|\|:|:\|\||\|\|)/g,
         (match, prefix, chord) => prefix + transposeChord(chord, steps)
       );
