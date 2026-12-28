@@ -116,23 +116,75 @@
       text-align: center;
     }
 
-    /* Layout 2 columnas */
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr 310px;
-      gap: 20px;
-      max-width: 1280px;
+    /* Layout principal centrado con barra de búsqueda y desplegable arriba */
+    .container {
+      max-width: 900px;
       margin: 0 auto;
-      padding: 20px;
-      align-items: start;
+      padding: 16px;
     }
 
+    .selector-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .selector-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .search-box, .song-select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .song-select {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .selector-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .nav-btns .btn {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Visor de canción */
     .viewer {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 24px 28px;
-      min-height: 70vh;
+      min-height: 65vh;
     }
 
     .song-header {
@@ -230,84 +282,30 @@
       margin: 8px 0;
     }
 
-    /* Panel derecho */
-    .sidebar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      position: sticky;
-      top: 72px;
+    .line.chord-bar-line .chord {
+      display: inline;
+      font-size: 0.95em;
+      letter-spacing: 0.02em;
+      padding-right: 0;
     }
 
-    .search-box {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface-alt);
-      color: var(--text);
-      font-size: 0.92rem;
-      margin-bottom: 12px;
-    }
-
-    .song-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 62vh;
-      overflow-y: auto;
-    }
-
-    .song-item {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      cursor: pointer;
-    }
-
-    .song-item:hover {
-      background: var(--surface-alt);
-    }
-
-    .song-item.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-
-    .song-item-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-    }
-
-    .song-item-author {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .status-note {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 10px;
-      text-align: center;
+    body.lyrics-only .line.chord-bar-line .chord {
+      display: inline;
     }
 
     /* Responsive móvil */
-    @media (max-width: 860px) {
-      .layout {
+    @media (max-width: 720px) {
+      .container {
+        padding: 10px;
+      }
+      .selector-row {
         grid-template-columns: 1fr;
-        padding: 12px;
-      }
-      .sidebar {
-        position: static;
-        order: -1;
-      }
-      .song-list {
-        max-height: 220px;
       }
       .viewer {
-        padding: 18px 16px;
+        padding: 16px 14px;
+      }
+      .brand {
+        font-size: 0.9rem;
       }
     }
 
@@ -317,11 +315,10 @@
         background: #fff !important;
         color: #000 !important;
       }
-      .topbar, .sidebar, .song-links {
+      .topbar, .selector-bar, .song-links {
         display: none !important;
       }
-      .layout {
-        display: block;
+      .container {
         max-width: none;
         padding: 0;
         margin: 0;
@@ -348,7 +345,7 @@
       <div class="pill-group" title="Transponer semitonos">
         <span class="pill-label">Tono:</span>
         <button id="btnTransDown">−</button>
-        <span class="pill-val" id="transVal">0</span>
+        <span class="pill-val" id="transVal" title="Tocar para volver a 0" style="cursor:pointer;">0</span>
         <button id="btnTransUp">+</button>
       </div>
 
@@ -363,7 +360,21 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main class="container">
+    <section class="selector-bar" aria-label="Seleccionar canción">
+      <div class="selector-row">
+        <input type="search" id="searchInput" class="search-box" placeholder="Buscar por título, autor o frase..." />
+        <select id="songSelect" class="song-select" aria-label="Elegir canción"></select>
+      </div>
+      <div class="selector-footer">
+        <div class="nav-btns">
+          <button class="btn" id="btnPrevSong">← Anterior</button>
+          <button class="btn" id="btnNextSong">Siguiente →</button>
+        </div>
+        <div class="status-note" id="statusNote"></div>
+      </div>
+    </section>
+
     <section class="viewer" id="viewer">
       <div class="song-header">
         <h1 class="song-title" id="songTitle">Cargando...</h1>
@@ -372,12 +383,6 @@
       </div>
       <div class="chordpro-body" id="chordproBody"></div>
     </section>
-
-    <aside class="sidebar">
-      <input type="search" id="searchInput" class="search-box" placeholder="Buscar canción o autor..." />
-      <ul class="song-list" id="songList"></ul>
-      <div class="status-note" id="statusNote"></div>
-    </aside>
   </main>
 
   <script>
@@ -405,6 +410,7 @@
     const FLAT_TO_SHARP = { "Db":"C#","Eb":"D#","Gb":"F#","Ab":"G#","Bb":"A#" };
 
     let songs = [];
+    let filteredSongs = [];
     let currentSong = null;
     let transpose = 0;
     let fontSize = 16;
@@ -413,10 +419,25 @@
     const elAuthor = document.getElementById("songAuthor");
     const elLinks = document.getElementById("songLinks");
     const elBody = document.getElementById("chordproBody");
-    const elList = document.getElementById("songList");
+    const elSelect = document.getElementById("songSelect");
     const elSearch = document.getElementById("searchInput");
     const elStatus = document.getElementById("statusNote");
     const elTransVal = document.getElementById("transVal");
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function stripChordPro(text) {
+      return (text || "")
+        .replace(/\[[^\]]+\]/g, "")
+        .replace(/\{[^}]+\}/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
 
     function transposeNote(note, steps) {
       const normalized = FLAT_TO_SHARP[note] || note;
@@ -432,6 +453,21 @@
         if (!m) return part;
         return transposeNote(m[1], steps) + m[2];
       }).join("/");
+    }
+
+    function isChordBarLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return false;
+      if (/^\{[^}]+\}$/.test(trimmed)) return false;
+      return /(\|\|:|:\|\||\|\||\|)/.test(trimmed);
+    }
+
+    function transposeChordBarLine(line, steps) {
+      if (!steps) return line;
+      return line.replace(
+        /(^|[\s|:]|\|\|:|:\|\||\|\|)([A-G][#b]?(?:maj|min|m|dim|aug|sus|add|M)?[0-9]*(?:\/[A-G][#b]?)?)(?=$|[\s|:]|\|\|:|:\|\||\|\|)/g,
+        (match, prefix, chord) => prefix + transposeChord(chord, steps)
+      );
     }
 
     function renderChordPro(text, steps) {
@@ -456,6 +492,16 @@
         const lineEl = document.createElement("div");
         if (!line.trim()) {
           lineEl.className = "line empty";
+          container.appendChild(lineEl);
+          continue;
+        }
+
+        if (isChordBarLine(line)) {
+          lineEl.className = "line chord-bar-line";
+          const barSpan = document.createElement("span");
+          barSpan.className = "chord";
+          barSpan.textContent = transposeChordBarLine(line, steps);
+          lineEl.appendChild(barSpan);
           container.appendChild(lineEl);
           continue;
         }
@@ -535,29 +581,52 @@
       }
       elBody.style.fontSize = fontSize + "px";
       renderChordPro(song.chordpro, transpose);
-      renderList();
+      updateSelectOptions();
     }
 
-    function renderList() {
-      const q = elSearch.value.trim().toLowerCase();
-      elList.innerHTML = "";
-      const filtered = songs
+    function updateSelectOptions() {
+      const qRaw = elSearch.value.trim();
+      const qTerms = normalizeText(qRaw).split(/\s+/).filter(Boolean);
+
+      elSelect.innerHTML = "";
+
+      filteredSongs = songs
         .slice()
         .sort((a, b) => a.titulo.localeCompare(b.titulo, "es"))
-        .filter(s => !q || s.titulo.toLowerCase().includes(q) || (s.autor || "").toLowerCase().includes(q));
-
-      for (const s of filtered) {
-        const li = document.createElement("li");
-        li.className = "song-item" + (currentSong && currentSong.id === s.id ? " active" : "");
-        li.innerHTML = `<div class="song-item-title">${s.titulo}</div>` +
-                       (s.autor ? `<div class="song-item-author">${s.autor}</div>` : "");
-        li.addEventListener("click", () => {
-          transpose = 0;
-          elTransVal.textContent = "0";
-          renderSong(s);
+        .filter(s => {
+          if (!qTerms.length) return true;
+          const haystack = normalizeText(`${s.titulo} ${s.autor || ""} ${stripChordPro(s.chordpro)}`);
+          return qTerms.every(t => haystack.includes(t));
         });
-        elList.appendChild(li);
+
+      for (const s of filteredSongs) {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.titulo;
+        if (currentSong && currentSong.id === s.id) opt.selected = true;
+        elSelect.appendChild(opt);
       }
+
+      if (!filteredSongs.length) {
+        const opt = document.createElement("option");
+        opt.textContent = "Sin coincidencias";
+        elSelect.appendChild(opt);
+      }
+
+      if (qTerms.length) {
+        elStatus.textContent = `${filteredSongs.length} de ${songs.length} canciones`;
+      } else {
+        elStatus.textContent = `${songs.length} canciones en el repertorio`;
+      }
+    }
+
+    function stepSong(delta) {
+      if (!filteredSongs.length) return;
+      const idx = filteredSongs.findIndex(s => currentSong && s.id === currentSong.id);
+      const nextIdx = (idx + delta + filteredSongs.length) % filteredSongs.length;
+      transpose = 0;
+      elTransVal.textContent = "0";
+      renderSong(filteredSongs[nextIdx]);
     }
 
     async function loadSongs() {
@@ -568,20 +637,36 @@
         const data = await res.json();
         if (Array.isArray(data) && data.length) {
           songs = data;
-          elStatus.textContent = `Repertorio cargado (${songs.length} canciones)`;
         } else {
           throw new Error("JSON vacío");
         }
       } catch (err) {
         songs = FALLBACK_SONGS;
-        elStatus.textContent = "Modo local (canciones de ejemplo)";
       }
 
       if (songs.length) renderSong(songs[0]);
     }
 
     // Eventos
-    elSearch.addEventListener("input", renderList);
+    elSearch.addEventListener("input", updateSelectOptions);
+
+    elSelect.addEventListener("change", () => {
+      const found = filteredSongs.find(s => s.id === elSelect.value);
+      if (found) {
+        transpose = 0;
+        elTransVal.textContent = "0";
+        renderSong(found);
+      }
+    });
+
+    document.getElementById("btnPrevSong").addEventListener("click", () => stepSong(-1));
+    document.getElementById("btnNextSong").addEventListener("click", () => stepSong(1));
+
+    elTransVal.addEventListener("click", () => {
+      transpose = 0;
+      elTransVal.textContent = "0";
+      if (currentSong) renderChordPro(currentSong.chordpro, transpose);
+    });
 
     document.getElementById("btnTransUp").addEventListener("click", () => {
       transpose = (transpose + 1) % 12;
