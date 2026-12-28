@@ -566,7 +566,7 @@
       for (const s of filteredSongs) {
         const opt = document.createElement("option");
         opt.value = s.id;
-        opt.textContent = s.autor ? `${s.titulo} — ${s.autor}` : s.titulo;
+        opt.textContent = s.titulo;
         if (currentSong && currentSong.id === s.id) opt.selected = true;
         elSelect.appendChild(opt);
       }
